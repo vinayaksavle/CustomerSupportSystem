@@ -74,6 +74,8 @@ namespace CustomerSupport.Infrastructure.Extensions
             // ASP.NET Core dependency-injection scope.
             services.AddScoped<IOpenAITicketSummaryService, OpenAITicketSummaryService>();
 
+            services.AddScoped<IPromptExperimentService, PromptExperimentService>();
+
             // Return IServiceCollection.
             return services;
         }

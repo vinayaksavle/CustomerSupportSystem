@@ -26,6 +26,9 @@ namespace CustomerSupport.Application.Extensions
             // The new service reuses ticket retrieval and the AI provider.
             services.AddScoped<ITicketStructuredAnalysisService, TicketStructuredAnalysisService>();
 
+            // Use the new class when the Controller requests its interface.
+            services.AddScoped<ITicketMicrosoftAIAnalysisService, TicketMicrosoftAIAnalysisService>();
+
             return services;
         }
     }

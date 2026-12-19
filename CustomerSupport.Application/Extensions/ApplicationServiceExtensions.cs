@@ -14,13 +14,17 @@ namespace CustomerSupport.Application.Extensions
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<ITicketService, TicketService>();
             services.AddScoped<ITicketAttachmentService, TicketAttachmentService>();
+            
             // Knowledge Base and FAQ Application Services.
             services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
             services.AddScoped<IFAQService, FAQService>();
+            
             // Application service coordinates existing ticket, category,
             // priority, and Knowledge Base services with AI generation.
             services.AddScoped<ITicketAIFeatureService, TicketAIFeatureService>();
 
+            // The new service reuses ticket retrieval and the AI provider.
+            services.AddScoped<ITicketStructuredAnalysisService, TicketStructuredAnalysisService>();
 
             return services;
         }

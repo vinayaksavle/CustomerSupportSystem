@@ -29,6 +29,9 @@ namespace CustomerSupport.Application.Extensions
             // Use the new class when the Controller requests its interface.
             services.AddScoped<ITicketMicrosoftAIAnalysisService, TicketMicrosoftAIAnalysisService>();
 
+            // Separate coordinator for local Ollama ticket analysis.
+            services.AddScoped<IOllamaTicketAnalysisService, OllamaTicketAnalysisService>();
+
             return services;
         }
     }

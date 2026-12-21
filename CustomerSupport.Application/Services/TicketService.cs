@@ -1097,6 +1097,175 @@ namespace CustomerSupport.Application.Services
                 result.PageSize);
         }
 
+        // Update the Category and Priority selected by support staff.
+        public async Task<TicketDetailsResponseDTO> UpdateClassificationAsync(
+            int ticketId,
+            UpdateTicketClassificationRequestDTO request)
+        {
+            // STEP 1: Validate the request.
+            if (ticketId <= 0 || request is null)
+            {
+                throw new ApplicationValidationException(
+                    ["A valid Ticket ID and request are required."]);
+            }
+
+            // STEP 2: Get the authenticated User information.
+            int currentUserId = _currentUserService.UserId!.Value;
+            RoleType currentRole = _currentUserService.Role!.Value;
+
+            // Only Administrators and Support Executives can update classification.
+            if (currentRole != RoleType.Administrator &&
+                currentRole != RoleType.SupportExecutive)
+            {
+                throw new BusinessRuleException(
+                    "Only support staff can update ticket classification.");
+            }
+
+            // STEP 3: Load the ticket with EF Core change tracking enabled.
+            var ticket = await _ticketRepository.GetByIdAsync(
+                ticketId,
+                trackChanges: true);
+
+            if (ticket is null)
+            {
+                throw new NotFoundException(
+                    $"Support Ticket with ID {ticketId} was not found.");
+            }
+
+            // A Support Executive can update only an assigned ticket.
+            if (currentRole == RoleType.SupportExecutive &&
+                ticket.AssignedToUserId != currentUserId)
+            {
+                throw new NotFoundException(
+                    $"Support Ticket with ID {ticketId} was not found.");
+            }
+
+            // Closed tickets cannot be modified.
+            if (ticket.StatusId == TicketStatusType.Closed)
+            {
+                throw new BusinessRuleException(
+                    "Classification cannot be changed for a Closed Ticket.");
+            }
+
+            // STEP 4: Validate the selected Category.
+            if (request.CategoryId.HasValue)
+            {
+                var category = await _categoryRepository.GetByIdAsync(
+                    request.CategoryId.Value,
+                    trackChanges: false);
+
+                // The selected category must exist and be active.
+                if (category is null || !category.IsActive)
+                {
+                    throw new ApplicationValidationException(
+                        ["Select a valid active Ticket Category."]);
+                }
+            }
+
+            // STEP 5: Validate the selected Priority.
+            if (!Enum.IsDefined(request.PriorityId))
+            {
+                throw new ApplicationValidationException(
+                    ["Select a valid Ticket Priority."]);
+            }
+
+            var priority = await _priorityRepository.GetByIdAsync(
+                request.PriorityId);
+
+            // The selected priority must exist and be active.
+            if (priority is null || !priority.IsActive)
+            {
+                throw new ApplicationValidationException(
+                    ["Select a valid active Ticket Priority."]);
+            }
+
+            // STEP 6: Determine which values actually changed.
+            bool categoryChanged =
+                ticket.CategoryId != request.CategoryId;
+
+            bool priorityChanged =
+                ticket.PriorityId != request.PriorityId;
+
+            // Avoid unnecessary database updates and history entries.
+            if (!categoryChanged && !priorityChanged)
+            {
+                return ticket.ToDetailsDTO(
+                    includeInternalComments: true);
+            }
+
+            int? oldCategoryId = ticket.CategoryId;
+            TicketPriorityType oldPriorityId = ticket.PriorityId;
+
+            // STEP 7: Update only the fields that changed.
+            if (categoryChanged)
+            {
+                ticket.CategoryId = request.CategoryId;
+            }
+
+            if (priorityChanged)
+            {
+                ticket.PriorityId = request.PriorityId;
+            }
+
+            // Maintain the existing audit information.
+            ticket.UpdatedAt = DateTime.UtcNow;
+            ticket.UpdatedBy = currentUserId;
+
+            // STEP 8: Record Category changes in Ticket History.
+            if (categoryChanged)
+            {
+                ticket.History.Add(new TicketHistory
+                {
+                    SupportTicketId = ticket.Id,
+                    ChangedByUserId = currentUserId,
+                    Action = "Category Changed",
+                    FieldName = nameof(SupportTicket.CategoryId),
+                    OldValue = oldCategoryId?.ToString(),
+                    NewValue = request.CategoryId?.ToString(),
+                    Remarks = "Ticket category updated by support staff.",
+                    CreatedBy = currentUserId
+                });
+            }
+
+            // Record Priority changes separately in Ticket History.
+            if (priorityChanged)
+            {
+                ticket.History.Add(new TicketHistory
+                {
+                    SupportTicketId = ticket.Id,
+                    ChangedByUserId = currentUserId,
+                    Action = "Priority Changed",
+                    FieldName = nameof(SupportTicket.PriorityId),
+                    OldValue = oldPriorityId.ToString(),
+                    NewValue = request.PriorityId.ToString(),
+                    Remarks = "Ticket priority updated by support staff.",
+                    CreatedBy = currentUserId
+                });
+            }
+
+            // STEP 9: Save the changes and history in SQL Server.
+            await _ticketRepository.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Ticket classification updated. TicketId: {TicketId}, UserId: {UserId}",
+                ticketId,
+                currentUserId);
+
+            // STEP 10: Reload and return the updated Ticket Details.
+            var updatedTicket = await _ticketRepository.GetByIdAsync(
+                ticketId,
+                trackChanges: false);
+
+            if (updatedTicket is null)
+            {
+                throw new InvalidOperationException(
+                    "The updated Ticket could not be retrieved.");
+            }
+
+            return updatedTicket.ToDetailsDTO(
+                includeInternalComments: true);
+        }
+
         // Checks whether the requested Ticket Status change is allowed.
         // The Ticket workflow currently allows:
         // Assigned   -> InProgress

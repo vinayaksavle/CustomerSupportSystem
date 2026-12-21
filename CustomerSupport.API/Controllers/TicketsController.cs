@@ -364,5 +364,24 @@ namespace CustomerSupport.API.Controllers
             // Return HTTP 200 OK with the paged search result.
             return Ok(response);
         }
+
+        // PUT: api/tickets/1001/classification
+        // Update the ticket's Category and Priority after staff approval.
+        [HttpPut("{id:int}/classification")]
+        [Authorize(Roles = "Administrator,SupportExecutive")]
+        public async Task<ActionResult<ApiResponse<TicketDetailsResponseDTO>>> UpdateClassification(
+            int id,
+            [FromBody] UpdateTicketClassificationRequestDTO request)
+        {
+            // The Application Service validates the selected values
+            // and checks whether the User can update this ticket.
+            var result = await _ticketService.UpdateClassificationAsync(id, request);
+
+            // Return the updated ticket in our standard API response.
+            return Ok(
+                ApiResponse<TicketDetailsResponseDTO>.SuccessResponse(
+                    result,
+                    "Ticket classification updated successfully."));
+        }
     }
 }

@@ -18,19 +18,9 @@ namespace CustomerSupport.Application.Extensions
             // Knowledge Base and FAQ Application Services.
             services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
             services.AddScoped<IFAQService, FAQService>();
-            
-            // Application service coordinates existing ticket, category,
-            // priority, and Knowledge Base services with AI generation.
-            services.AddScoped<ITicketAIFeatureService, TicketAIFeatureService>();
 
-            // The new service reuses ticket retrieval and the AI provider.
-            services.AddScoped<ITicketStructuredAnalysisService, TicketStructuredAnalysisService>();
-
-            // Use the new class when the Controller requests its interface.
-            services.AddScoped<ITicketMicrosoftAIAnalysisService, TicketMicrosoftAIAnalysisService>();
-
-            // Separate coordinator for local Ollama ticket analysis.
-            services.AddScoped<IOllamaTicketAnalysisService, OllamaTicketAnalysisService>();
+            // One AI coordinator replaces the earlier experimental services.
+            services.AddScoped<ITicketAIService, TicketAIService>();
 
             return services;
         }

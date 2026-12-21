@@ -30,5 +30,9 @@ namespace CustomerSupport.Application.Interfaces.Services
 
         // Search Support Tickets using filtering, sorting, and pagination.
         Task<PagedResult<TicketSummaryResponseDTO>> SearchAsync(TicketQueryParameters parameters);
+
+        // Update the Category and Priority approved by support staff.
+        Task<TicketDetailsResponseDTO> UpdateClassificationAsync(int ticketId, UpdateTicketClassificationRequestDTO request);
+
     }
 }

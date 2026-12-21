@@ -2,6 +2,7 @@ using CustomerSupport.API.Extensions;
 using CustomerSupport.Application.Extensions;
 using CustomerSupport.Infrastructure.Extensions;
 using Serilog;
+
 namespace CustomerSupport.API
 {
     public class Program
@@ -11,7 +12,6 @@ namespace CustomerSupport.API
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-
             builder.Services.AddControllers();
 
             // Configure Serilog as the application's logging provider.
@@ -93,11 +93,8 @@ namespace CustomerSupport.API
                 });
             });
 
-            // OpenAI Registration
-            builder.Services.AddOpenAISetup(builder.Configuration);
-
-            // Register our local Ollama integration.
-            builder.Services.AddOllamaSetup(builder.Configuration);
+            // Register the configured AI provider behind IChatClient.
+            builder.Services.AddAIProviderSetup(builder.Configuration);
 
             var app = builder.Build();
 
